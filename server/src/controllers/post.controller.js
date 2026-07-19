@@ -194,10 +194,57 @@ const deletePost = async (req, res) => {
 
     }
 };
+// EDIT POST
+const editPost = async (req, res) => {
+    try {
+
+        const { content } = req.body;
+
+        if (!content) {
+            return res.status(400).json({
+                message: "Content is required"
+            });
+        }
+
+        const post = await Post.findById(req.params.id);
+
+        if (!post) {
+            return res.status(404).json({
+                message: "Post not found"
+            });
+        }
+
+        // Sirf owner edit kar sakta hai
+        if (post.author.toString() !== req.user.id) {
+            return res.status(403).json({
+                message: "You are not authorized to edit this post"
+            });
+        }
+
+        post.content = content;
+
+        await post.save();
+
+        return res.status(200).json({
+            message: "Post updated successfully",
+            post
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+
+    }
+};
 module.exports = {
     createPost,
     getAllPosts,
     toggleLike,
     addComment,
-    deletePost
+    deletePost,
+    editPost
 };

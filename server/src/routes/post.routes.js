@@ -9,7 +9,8 @@ const {
     getAllPosts,
     toggleLike,
      addComment,
-     deletePost
+     deletePost,
+     editPost
 } = require("../controllers/post.controller");
 
 // Create Post
@@ -17,6 +18,8 @@ router.post("/", authMiddleware, createPost);
 
 // Get All Posts
 router.get("/", authMiddleware, getAllPosts);
+//edit post
+router.put("/:id", authMiddleware, editPost);
 //delete post
 router.delete("/:id", authMiddleware, deletePost);
 // Like / Unlike
