@@ -1,6 +1,8 @@
 const User = require("../models/User");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const cloudinary = require("../config/cloudinary");
+const streamifier = require("streamifier");
 
 // ================= REGISTER =================
 const register = async (req, res) => {
@@ -179,10 +181,66 @@ const updateProfile = async (req, res) => {
         });
     }
 };
+// ================= UPLOAD PROFILE IMAGE =================
+const uploadProfileImage = async (req, res) => {
+    try {
+
+        if (!req.file) {
+            return res.status(400).json({
+                message: "Please select an image."
+            });
+        }
+
+        const result = await new Promise((resolve, reject) => {
+
+            const uploadStream = cloudinary.uploader.upload_stream(
+                {
+                    folder: "campus-hub/profile-pictures"
+                },
+                (error, result) => {
+
+                    if (error) return reject(error);
+
+                    resolve(result);
+                }
+            );
+
+            streamifier
+                .createReadStream(req.file.buffer)
+                .pipe(uploadStream);
+
+        });
+
+        const updatedUser = await User.findByIdAndUpdate(
+            req.user.id,
+            {
+                profilePic: result.secure_url
+            },
+            {
+                new: true
+            }
+        ).select("-password");
+
+        res.status(200).json({
+            message: "Profile picture uploaded successfully.",
+            user: updatedUser
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+            message: "Image upload failed."
+        });
+
+    }
+};
 
 module.exports = {
     register,
     login,
     profile,
-    updateProfile
+    updateProfile,
+    uploadProfileImage
 };

@@ -1,0 +1,160 @@
+const Post = require("../models/Post");
+const Comment = require("../models/Comment");
+// CREATE POST
+const createPost = async (req, res) => {
+    try {
+        const { content } = req.body;
+
+        if (!content) {
+            return res.status(400).json({
+                message: "Post content is required."
+            });
+        }
+
+        const post = await Post.create({
+            content,
+            author: req.user.id
+        });
+
+        return res.status(201).json({
+            message: "Post created successfully.",
+            post
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+    }
+};
+
+// GET ALL POSTS
+const getAllPosts = async (req, res) => {
+    try {
+
+        const posts = await Post.find()
+    .populate("author", "fullName profilePic email")
+    .populate({
+        path: "comments",
+        populate: {
+            path: "author",
+            select: "fullName profilePic"
+        }
+    })
+    .sort({ createdAt: -1 });
+        return res.status(200).json(posts);
+
+    } catch (error) {
+
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+
+    }
+};
+
+// LIKE / UNLIKE POST
+const toggleLike = async (req, res) => {
+    try {
+
+        const post = await Post.findById(req.params.id);
+
+        if (!post) {
+            return res.status(404).json({
+                message: "Post not found"
+            });
+        }
+
+        const userId = req.user.id;
+
+        const alreadyLiked = post.likes.some(
+            (id) => id.toString() === userId
+        );
+
+        if (alreadyLiked) {
+            post.likes.pull(userId);
+
+            await post.save();
+
+            return res.status(200).json({
+                message: "Post unliked",
+                likes: post.likes.length
+            });
+        }
+
+        post.likes.push(userId);
+
+        await post.save();
+
+        return res.status(200).json({
+            message: "Post liked",
+            likes: post.likes.length
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+
+    }
+};
+
+
+// ADD COMMENT
+const addComment = async (req, res) => {
+    try {
+
+        const { text } = req.body;
+
+        if (!text) {
+            return res.status(400).json({
+                message: "Comment is required"
+            });
+        }
+
+        const post = await Post.findById(req.params.id);
+
+        if (!post) {
+            return res.status(404).json({
+                message: "Post not found"
+            });
+        }
+
+        const comment = await Comment.create({
+            text,
+            author: req.user.id,
+            post: post._id
+        });
+
+        post.comments.push(comment._id);
+
+        await post.save();
+
+        return res.status(201).json({
+            message: "Comment added successfully",
+            comment
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+
+    }
+};
+module.exports = {
+    createPost,
+    getAllPosts,
+    toggleLike,
+    addComment
+};
