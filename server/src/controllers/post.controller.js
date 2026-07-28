@@ -1,35 +1,52 @@
 const Post = require("../models/Post");
 const Comment = require("../models/Comment");
+const uploadToCloudinary = require("../utils/cloudinaryUpload");
+const cloudinary = require("../config/cloudinary");
+// CREATE POST
 // CREATE POST
 const createPost = async (req, res) => {
     try {
+
         const { content } = req.body;
 
-        if (!content) {
+        if (!content && (!req.files || req.files.length === 0)) {
             return res.status(400).json({
-                message: "Post content is required."
+                message: "Post must contain text or images."
             });
+        }
+
+        let imageUrls = [];
+
+        if (req.files && req.files.length > 0) {
+
+            const uploadPromises = req.files.map(file =>
+                uploadToCloudinary(file.buffer)
+            );
+
+            imageUrls = await Promise.all(uploadPromises);
         }
 
         const post = await Post.create({
             content,
+            images: imageUrls,
             author: req.user.id
         });
 
         return res.status(201).json({
-            message: "Post created successfully.",
+            message: "Post created successfully",
             post
         });
 
     } catch (error) {
+
         console.error(error);
 
         return res.status(500).json({
             message: "Internal Server Error"
         });
+
     }
 };
-
 // GET ALL POSTS
 const getAllPosts = async (req, res) => {
     try {

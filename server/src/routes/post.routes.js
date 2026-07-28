@@ -1,20 +1,25 @@
 const express = require("express");
 
 const router = express.Router();
-
+const upload = require("../middlewares/upload.middleware");
 const authMiddleware = require("../middlewares/auth.middleware");
-
 const {
     createPost,
     getAllPosts,
     toggleLike,
-     addComment,
-     deletePost,
-     editPost
+    addComment,
+    deletePost,
+    editPost
 } = require("../controllers/post.controller");
 
+
 // Create Post
-router.post("/", authMiddleware, createPost);
+router.post(
+    "/",
+    authMiddleware,
+    upload.array("images", 10),
+    createPost
+);
 
 // Get All Posts
 router.get("/", authMiddleware, getAllPosts);
