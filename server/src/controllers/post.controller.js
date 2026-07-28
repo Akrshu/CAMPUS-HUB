@@ -2,6 +2,8 @@ const Post = require("../models/Post");
 const Comment = require("../models/Comment");
 const uploadToCloudinary = require("../utils/cloudinaryUpload");
 const cloudinary = require("../config/cloudinary");
+const User = require("../models/User");
+
 // CREATE POST
 // CREATE POST
 const createPost = async (req, res) => {
@@ -182,19 +184,32 @@ const deletePost = async (req, res) => {
             });
         }
 
-        // Sirf owner delete kar sakta hai
         if (post.author.toString() !== req.user.id) {
             return res.status(403).json({
                 message: "You are not authorized to delete this post"
             });
         }
 
-        // Post ke saare comments delete
+        // Delete all images from Cloudinary
+        for (const imageUrl of post.images) {
+
+            const parts = imageUrl.split("/");
+
+            const filename = parts[parts.length - 1];
+
+            const publicId =
+                "CampusHub/posts/" + filename.split(".")[0];
+
+            await cloudinary.uploader.destroy(publicId);
+
+        }
+
+        // Delete comments
         await Comment.deleteMany({
             post: post._id
         });
 
-        // Post delete
+        // Delete post
         await Post.findByIdAndDelete(post._id);
 
         return res.status(200).json({
@@ -211,6 +226,8 @@ const deletePost = async (req, res) => {
 
     }
 };
+
+// EDIT POST
 // EDIT POST
 const editPost = async (req, res) => {
     try {
@@ -257,11 +274,89 @@ const editPost = async (req, res) => {
 
     }
 };
+
+// SAVE / UNSAVE POST
+const savePost = async (req, res) => {
+    try {
+
+        const user = await User.findById(req.user.id);
+        const post = await Post.findById(req.params.id);
+
+        if (!post) {
+            return res.status(404).json({
+                message: "Post not found"
+            });
+        }
+
+        const isSaved = user.savedPosts.some(
+            id => id.toString() === post._id.toString()
+        );
+
+        if (isSaved) {
+
+            user.savedPosts.pull(post._id);
+
+            await user.save();
+
+            return res.status(200).json({
+                message: "Post removed from saved posts"
+            });
+
+        }
+
+        user.savedPosts.push(post._id);
+
+        await user.save();
+
+        return res.status(200).json({
+            message: "Post saved successfully"
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+
+    }
+};
+// GET SAVED POSTS
+const getSavedPosts = async (req, res) => {
+    try {
+
+        const user = await User.findById(req.user.id)
+            .populate({
+                path: "savedPosts",
+                populate: {
+                    path: "author",
+                    select: "fullName profilePic email"
+                }
+            });
+
+        return res.status(200).json({
+            savedPosts: user.savedPosts
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+
+    }
+};
+
 module.exports = {
     createPost,
     getAllPosts,
     toggleLike,
     addComment,
     deletePost,
-    editPost
+    editPost,
+    savePost,
+    getSavedPosts
 };

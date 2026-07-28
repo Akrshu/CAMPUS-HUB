@@ -1,19 +1,24 @@
 const express = require("express");
 
 const router = express.Router();
+
 const upload = require("../middlewares/upload.middleware");
 const authMiddleware = require("../middlewares/auth.middleware");
+
 const {
     createPost,
     getAllPosts,
     toggleLike,
     addComment,
     deletePost,
-    editPost
+    editPost,
+    savePost,
+    getSavedPosts
 } = require("../controllers/post.controller");
 
-
-// Create Post
+// =======================
+// CREATE POST
+// =======================
 router.post(
     "/",
     authMiddleware,
@@ -21,14 +26,39 @@ router.post(
     createPost
 );
 
-// Get All Posts
+// =======================
+// GET ALL POSTS
+// =======================
 router.get("/", authMiddleware, getAllPosts);
-//edit post
+
+// =======================
+// GET SAVED POSTS
+// =======================
+router.get("/saved", authMiddleware, getSavedPosts);
+
+// =======================
+// EDIT POST
+// =======================
 router.put("/:id", authMiddleware, editPost);
-//delete post
+
+// =======================
+// DELETE POST
+// =======================
 router.delete("/:id", authMiddleware, deletePost);
-// Like / Unlike
+
+// =======================
+// SAVE / UNSAVE POST
+// =======================
+router.post("/:id/save", authMiddleware, savePost);
+
+// =======================
+// LIKE / UNLIKE POST
+// =======================
 router.post("/:id/like", authMiddleware, toggleLike);
+
+// =======================
+// ADD COMMENT
+// =======================
 router.post("/:id/comment", authMiddleware, addComment);
 
 module.exports = router;
