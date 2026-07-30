@@ -6,6 +6,7 @@ const toggleFollow = async (req, res) => {
 
         const currentUser = await User.findById(req.user.id);
         const targetUser = await User.findById(req.params.id);
+        const Notification = require("../models/Notification");
 
         if (!targetUser) {
             return res.status(404).json({
@@ -41,10 +42,16 @@ const toggleFollow = async (req, res) => {
 
         await currentUser.save();
         await targetUser.save();
+await Notification.create({
+    sender: req.user.id,
+    receiver: targetUser._id,
+    type: "follow"
+});
 
-        return res.status(200).json({
-            message: "User followed successfully"
-        });
+return res.status(200).json({
+    message: "User followed successfully"
+});
+        
 
     } catch (error) {
 
@@ -115,8 +122,108 @@ const getUserProfile = async (req, res) => {
 
     }
 };
+// GET FOLLOWERS
+const getFollowers = async (req, res) => {
+    try {
+
+        const user = await User.findById(req.params.id)
+            .populate("followers", "fullName email profilePic");
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found"
+            });
+        }
+
+        return res.status(200).json({
+            followers: user.followers
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+
+    }
+};
+// GET FOLLOWING
+const getFollowing = async (req, res) => {
+    try {
+
+        const user = await User.findById(req.params.id)
+            .populate("following", "fullName email profilePic");
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found"
+            });
+        }
+
+        return res.status(200).json({
+            following: user.following
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+
+    }
+};
+// SEARCH USERS
+const searchUsers = async (req, res) => {
+    try {
+
+        const query = req.query.query;
+
+        if (!query) {
+            return res.status(400).json({
+                message: "Search query is required"
+            });
+        }
+
+        const users = await User.find({
+            $or: [
+                {
+                    fullName: {
+                        $regex: query,
+                        $options: "i"
+                    }
+                },
+                {
+                    email: {
+                        $regex: query,
+                        $options: "i"
+                    }
+                }
+            ]
+        }).select("fullName email profilePic");
+
+        return res.status(200).json({
+            users
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+
+    }
+};
 module.exports = {
     getAllUsers,
     toggleFollow,
-    getUserProfile
+    getUserProfile,
+    getFollowers,
+    getFollowing,
+    searchUsers
 };

@@ -3,6 +3,7 @@ const Comment = require("../models/Comment");
 const uploadToCloudinary = require("../utils/cloudinaryUpload");
 const cloudinary = require("../config/cloudinary");
 const User = require("../models/User");
+const Notification = require("../models/Notification");
 
 // CREATE POST
 // CREATE POST
@@ -105,15 +106,26 @@ const toggleLike = async (req, res) => {
             });
         }
 
-        post.likes.push(userId);
+       post.likes.push(userId);
 
-        await post.save();
+await post.save();
 
-        return res.status(200).json({
-            message: "Post liked",
-            likes: post.likes.length
-        });
+// Create notification only if user is not liking their own post
+if (post.author.toString() !== req.user.id) {
 
+    await Notification.create({
+        sender: req.user.id,
+        receiver: post.author,
+        type: "like",
+        post: post._id
+    });
+
+}
+
+return res.status(200).json({
+    message: "Post liked",
+    likes: post.likes.length
+});
     } catch (error) {
 
         console.error(error);
@@ -154,13 +166,25 @@ const addComment = async (req, res) => {
 
         post.comments.push(comment._id);
 
-        await post.save();
+await post.save();
 
-        return res.status(201).json({
-            message: "Comment added successfully",
-            comment
-        });
+// Create notification only if user is not commenting on their own post
+if (post.author.toString() !== req.user.id) {
 
+    await Notification.create({
+        sender: req.user.id,
+        receiver: post.author,
+        type: "comment",
+        post: post._id,
+        comment: comment._id
+    });
+
+}
+
+return res.status(201).json({
+    message: "Comment added successfully",
+    comment
+});
     } catch (error) {
 
         console.error(error);
